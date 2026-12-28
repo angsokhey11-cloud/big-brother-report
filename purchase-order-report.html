@@ -47,7 +47,7 @@
 </div>
 <div class="toolbar po-toolbar">
   <div class="field"><label>Report Month</label><input id="monthInput" type="month"></div>
-  <div class="field client-field"><label>Client Filter</label><select id="clientFilter" disabled><option value="">All Clients</option></select></div>
+  <div class="field client-field"><label>Supplier Filter</label><select id="clientFilter" disabled><option value="">All Suppliers</option></select></div>
   <button id="loadBtn" class="btn primary">Load Report</button>
   <button id="exportPngBtn" class="btn image" type="button" disabled>🖼 Export PNG</button>
   <button id="telegramBtn" class="btn telegram" type="button" disabled>✈️ Share Picture</button>
@@ -62,9 +62,9 @@
       <div class="kpi"><small>Total Purchases USD</small><strong id="totalUSD">$0.00</strong><div class="sub">Selected view total.</div></div>
       <div class="kpi"><small>Total Purchases KHR</small><strong id="totalKHR">៛0</strong><div class="sub">KHR purchase orders.</div></div>
       <div class="kpi"><small>Outstanding Payable USD</small><strong id="payableUSD">$0.00</strong><div class="sub">Remaining USD payable.</div></div>
-      <div class="kpi"><small>Purchases / Clients</small><strong id="counts">0 / 0</strong><div class="sub">Orders and clients in view.</div></div>
+      <div class="kpi"><small>Purchases / Suppliers</small><strong id="counts">0 / 0</strong><div class="sub">Orders and clients in view.</div></div>
     </section>
-    <div class="po-viewbar"><div><strong id="viewTitle">All Clients</strong><span id="viewMeta"> — monthly summary</span></div><button id="clearFilterBtn" class="clear-filter" type="button" hidden>Show All Clients</button></div>
+    <div class="po-viewbar"><div><strong id="viewTitle">All Suppliers</strong><span id="viewMeta"> — monthly summary</span></div><button id="clearFilterBtn" class="clear-filter" type="button" hidden>Show All Suppliers</button></div>
     <div id="clients"></div>
   </div>
 </main>
@@ -83,10 +83,10 @@ function clientKey(c){return String(c.clientId||c.clientCode||c.clientName||'')}
 function statusClass(v){const s=String(v||'').trim().toLowerCase();if(s.includes('paid')&&!s.includes('unpaid')&&!s.includes('partial'))return 'paid';if(s.includes('partial'))return 'partial';if(s.includes('unpaid'))return 'unpaid';if(s.includes('pending'))return 'pending';return ''}
 function totalsFor(list){return list.reduce((a,c)=>{a.purchaseCount+=R.num(c.purchaseCount);a.totalUSD+=R.num(c.totalUSD);a.totalKHR+=R.num(c.totalKHR);a.payableUSD+=R.num(c.payableUSD);return a},{purchaseCount:0,totalUSD:0,totalKHR:0,payableUSD:0})}
 function selectedClients(){if(!data)return[];const v=$('clientFilter').value;return v?(data.clients||[]).filter(c=>clientKey(c)===v):(data.clients||[])}
-function currentClientLabel(){const filtered=!!$('clientFilter').value;const selected=$('clientFilter').selectedOptions[0];return filtered?(selected?.textContent||'Selected Client'):'All Clients'}
+function currentClientLabel(){const filtered=!!$('clientFilter').value;const selected=$('clientFilter').selectedOptions[0];return filtered?(selected?.textContent||'Selected Supplier'):'All Suppliers'}
 function viewKey(){return [$('monthInput').value,$('clientFilter').value||'ALL'].join('|')}
 function safeFileName(){const month=$('monthInput').value||'month';const client=currentClientLabel().replace(/[^a-z0-9]+/gi,'-').replace(/^-+|-+$/g,'').toLowerCase()||'all-clients';return `big-brother-purchase-${month}-${client}.png`}
-function fillClientFilter(clients){const select=$('clientFilter');const rows=[...(clients||[])].sort((a,b)=>String(a.clientName||'').localeCompare(String(b.clientName||'')));select.innerHTML='<option value="">All Clients</option>'+rows.map(c=>`<option value="${R.esc(clientKey(c))}">${R.esc(c.clientName)}${c.clientCode?' — '+R.esc(c.clientCode):''}</option>`).join('');select.disabled=false;if(requestedClient&&Array.from(select.options).some(o=>o.value===requestedClient))select.value=requestedClient;else select.value='';requestedClient=''}
+function fillClientFilter(clients){const select=$('clientFilter');const rows=[...(clients||[])].sort((a,b)=>String(a.clientName||'').localeCompare(String(b.clientName||'')));select.innerHTML='<option value="">All Suppliers</option>'+rows.map(c=>`<option value="${R.esc(clientKey(c))}">${R.esc(c.clientName)}${c.clientCode?' — '+R.esc(c.clientCode):''}</option>`).join('');select.disabled=false;if(requestedClient&&Array.from(select.options).some(o=>o.value===requestedClient))select.value=requestedClient;else select.value='';requestedClient=''}
 function orderRow(x){const currency=String(x.currency||'').toUpperCase(),status=String(x.paymentStatus||'-');return `<tr><td><b>${R.esc(x.purchaseId)}</b></td><td>${R.esc(x.purchaseDate)}</td><td>${R.esc(x.clientInvoiceNo||'-')}</td><td>${R.esc(currency||'-')}</td><td class="money">${currency==='KHR'?R.khr(x.grandTotal):R.money(x.grandTotal)}</td><td class="money">${currency==='KHR'?R.khr(x.payable):R.money(x.payable)}</td><td><span class="po-badge ${statusClass(status)}">${R.esc(status)}</span></td></tr>`}
 function card(c){
   const items=(c.items||[]).map(x=>`<tr><td><b>${R.esc(x.sku)}</b><div style="color:#728499;font-size:9px;margin-top:2px">${R.esc(x.productName)}</div></td><td>${R.esc(x.unit||'-')}</td><td class="qty">${R.qty(x.qty)}</td><td class="qty">${R.qty(x.promotionQty)}</td><td class="money">${R.money(x.amountUSD)}</td><td class="money">${R.khr(x.amountKHR)}</td></tr>`).join('');
@@ -95,13 +95,13 @@ function card(c){
     <div class="po-client-head"><div><div class="po-client-name"><strong>${R.esc(c.clientName)}</strong><span class="po-code">${R.esc(c.clientCode||c.clientId||'-')}</span></div><div class="po-client-sub">${R.qty(c.purchaseCount)} purchase order(s) in selected month</div></div><div class="po-client-total"><small>Total Purchase USD</small><strong>${R.money(c.totalUSD)}</strong></div></div>
     <div class="po-metrics"><div class="po-metric"><small>Purchase Orders</small><strong>${R.qty(c.purchaseCount)}</strong></div><div class="po-metric"><small>Total USD</small><strong>${R.money(c.totalUSD)}</strong></div><div class="po-metric"><small>Total KHR</small><strong>${R.khr(c.totalKHR)}</strong></div><div class="po-metric"><small>Payable USD</small><strong>${R.money(c.payableUSD)}</strong></div></div>
     <details class="po-detail products" open><summary><span>📦 Product Summary</span><span class="po-detail-note">${R.qty((c.items||[]).length)} SKU(s)</span></summary><div class="tablewrap"><table><thead><tr><th>SKU / Product</th><th>Unit</th><th class="qty">Qty</th><th class="qty">Promotion Qty</th><th class="money">Amount USD</th><th class="money">Amount KHR</th></tr></thead><tbody>${items||'<tr><td colspan="6" class="empty">No product items.</td></tr>'}</tbody></table></div></details>
-    <details class="po-detail orders"><summary><span>🧾 Purchase Order Details</span><span class="po-detail-note">${R.qty(c.purchaseCount)} order(s)</span></summary><div class="tablewrap"><table><thead><tr><th>Purchase ID</th><th>Date</th><th>Client Invoice</th><th>Currency</th><th class="money">Grand Total</th><th class="money">Payable</th><th>Payment Status</th></tr></thead><tbody>${orders||'<tr><td colspan="7" class="empty">No purchase orders.</td></tr>'}</tbody></table></div></details>
+    <details class="po-detail orders"><summary><span>🧾 Purchase Order Details</span><span class="po-detail-note">${R.qty(c.purchaseCount)} order(s)</span></summary><div class="tablewrap"><table><thead><tr><th>Purchase ID</th><th>Date</th><th>Supplier Invoice</th><th>Currency</th><th class="money">Grand Total</th><th class="money">Payable</th><th>Payment Status</th></tr></thead><tbody>${orders||'<tr><td colspan="7" class="empty">No purchase orders.</td></tr>'}</tbody></table></div></details>
   </section>`
 }
 function render(){
   const list=selectedClients(),t=totalsFor(list),filtered=!!$('clientFilter').value,selected=$('clientFilter').selectedOptions[0];
   $('totalUSD').textContent=R.money(t.totalUSD);$('totalKHR').textContent=R.khr(t.totalKHR);$('payableUSD').textContent=R.money(t.payableUSD);$('counts').textContent=String(t.purchaseCount)+' / '+String(list.length);
-  $('viewTitle').textContent=filtered?(selected?.textContent||'Selected Client'):'All Clients';$('viewMeta').textContent=' — '+String(t.purchaseCount)+' purchase order(s) · '+String(list.length)+' client(s)';$('clearFilterBtn').hidden=!filtered;
+  $('viewTitle').textContent=filtered?(selected?.textContent||'Selected Supplier'):'All Suppliers';$('viewMeta').textContent=' — '+String(t.purchaseCount)+' purchase order(s) · '+String(list.length)+' client(s)';$('clearFilterBtn').hidden=!filtered;
   $('shareHeadMeta').textContent=($('monthInput').value||'Selected Month')+' • '+currentClientLabel();$('clients').innerHTML=list.map(card).join('')||'<div class="po-empty">No purchase orders match this client filter.</div>';
   preparedBlob=null;preparedKey='';$('exportPngBtn').disabled=true;$('telegramBtn').disabled=true;setTimeout(preparePicture,120);
 }
@@ -120,7 +120,7 @@ async function preparePicture(){
 function downloadBlob(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500)}
 async function getPicture(){if(preparedBlob&&preparedKey===viewKey())return preparedBlob;R.status('status','Preparing report picture…','ok');const blob=await captureBlob();preparedBlob=blob;preparedKey=viewKey();return blob}
 async function exportPng(){try{const blob=await getPicture();downloadBlob(blob,safeFileName());R.status('status','PNG picture exported successfully.','ok')}catch(e){R.status('status',e.message||String(e),'error')}}
-function caption(){const t=totalsFor(selectedClients());return ['BIG BROTHER — Purchase Order Report','Month: '+$('monthInput').value,'Client: '+currentClientLabel(),'Purchase Orders: '+t.purchaseCount,'Total USD: '+R.money(t.totalUSD),'Total KHR: '+R.khr(t.totalKHR),'Outstanding Payable USD: '+R.money(t.payableUSD)].join('\n')}
+function caption(){const t=totalsFor(selectedClients());return ['BIG BROTHER — Purchase Order Report','Month: '+$('monthInput').value,'Supplier: '+currentClientLabel(),'Purchase Orders: '+t.purchaseCount,'Total USD: '+R.money(t.totalUSD),'Total KHR: '+R.khr(t.totalKHR),'Outstanding Payable USD: '+R.money(t.payableUSD)].join('\n')}
 async function sharePicture(){
   try{
     const blob=await getPicture(),file=new File([blob],safeFileName(),{type:'image/png'}),text=caption();
