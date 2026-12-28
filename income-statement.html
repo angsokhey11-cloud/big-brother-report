@@ -261,6 +261,30 @@ async function load(){
       line('Income after Operating Expense',s.incomeAfterOperatingExpenseUSD,'strong')
     );
 
+    const stockSettlementBlock=d.inventoryCostVersion===2&&d.stockSettlementSection
+      ? block('Stock Settlement',
+          line('Settlement Gain',s.stockSettlementGainUSD,'indent')+
+          line('Settlement Loss',-R.num(s.stockSettlementLossUSD),'less')+
+          (R.num(d.stockSettlementSection.displayRoundingUSD)
+            ? line('Display Rounding',d.stockSettlementSection.displayRoundingUSD,'indent') : '')+
+          line('Net Stock Settlement',s.stockSettlementNetUSD,'total')
+        ) : '';
+
+    const purchaseVarianceBlock=d.inventoryCostVersion===2&&d.purchaseCostVarianceSection
+      ? block('Purchase Cost Variance',
+          line('Additional Purchase Cost',-R.num(d.purchaseCostVarianceSection.additionalCostUSD),'less')+
+          line('Purchase Cost Reduction',d.purchaseCostVarianceSection.costReductionUSD,'indent')+
+          line('Net Purchase Cost Variance',-R.num(s.purchaseCostVarianceUSD),'total')+
+          (d.inventoryAdjustmentSection?'':line('Operating Profit',s.operatingProfitUSD,'strong'))
+        ) : (d.inventoryCostVersion===2&&d.stockSettlementSection&&!d.inventoryAdjustmentSection?line('Operating Profit',s.operatingProfitUSD,'strong'):'');
+    const countBlock=d.inventoryCostVersion===2&&d.inventoryAdjustmentSection
+      ? block('Inventory Adjustment',
+          line('Count Gain',d.inventoryAdjustmentSection.gainUSD,'indent')+
+          line('Count Loss',-R.num(d.inventoryAdjustmentSection.lossUSD),'less')+
+          (R.num(d.inventoryAdjustmentSection.displayRoundingUSD)?line('Display Rounding',d.inventoryAdjustmentSection.displayRoundingUSD,'indent'):'')+
+          line('Net Inventory Adjustment',s.inventoryAdjustmentNetUSD,'total')+
+          line('Operating Profit',s.operatingProfitUSD,'strong')
+        ) : '';
     const nonopBlock=block('Non-Operating Expense',
       categoryLines(nonop,'No Non-Operating Expense')+
       line('Total Non-Operating Expense',s.nonOperatingExpenseUSD,'total')
@@ -289,7 +313,7 @@ async function load(){
     const retainedClass=R.num(s.retainedEarningsUSD)>=0?'retained-positive':'retained-negative';
     const retainedBlock=`<section class="block">${line('Retained Earnings',s.retainedEarningsUSD,retainedClass)}</section>`;
 
-    $('leftColumn').innerHTML=grossBlock+opBlock;
+    $('leftColumn').innerHTML=grossBlock+opBlock+stockSettlementBlock+purchaseVarianceBlock+countBlock;
     $('rightColumn').innerHTML=nonopBlock+fxBlock+capexBlock+netBlock+wdBlock+retainedBlock;
 
     const q=d.cogsDataQuality||{};
